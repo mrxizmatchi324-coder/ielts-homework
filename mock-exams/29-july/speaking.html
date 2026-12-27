@@ -57,9 +57,12 @@ table.roles td:first-child{font-weight:bold;background:var(--soft);width:42%}
 .top{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:10px}
 .top .who{flex:1;min-width:0;font-size:.85em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .who b{color:var(--ink)}
-.rec{display:flex;align-items:center;gap:6px;font-weight:bold;color:var(--red);font-size:.85em}
-.rec i{width:10px;height:10px;border-radius:50%;background:var(--red);animation:bl 1.2s infinite}
-@keyframes bl{50%{opacity:.2}}
+.reccheck{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 10px;font-size:.8em;font-weight:bold;white-space:nowrap;color:var(--ink)}
+.rate{display:flex;gap:6px;margin:4px 0 10px}
+.rate button{flex:1;min-height:44px;border:1px solid #999;border-radius:6px;background:#fff;font-size:16px;font-weight:bold}
+.rate button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fbq{font-weight:bold;margin-top:10px}
+.prompts li{margin:6px 0}
 .total{font-weight:bold;font-variant-numeric:tabular-nums;font-size:1.05em}
 .steps{display:flex;gap:6px;padding:10px 12px;background:var(--soft);border-bottom:1px solid var(--line)}
 .step{flex:1;text-align:center;padding:6px 4px;border-radius:6px;font-size:.85em;font-weight:bold;color:var(--muted);background:#fff;border:1px solid var(--line)}
@@ -161,11 +164,11 @@ textarea.cm{width:100%;min-height:80px;border:1px solid #999;border-radius:6px;p
 <!-- TEST -->
 <section id="scr-test" class="screen">
   <div class="top">
-    <span class="rec"><i></i>REC</span>
+    <button class="reccheck" id="t-rec" title="Check that your phone is still recording">🎙 Check recorder</button>
     <span class="who" id="t-who"></span>
     <span class="total" id="t-total">00:00</span>
   </div>
-  <div class="steps"><div class="step" id="st1">Part 1</div><div class="step" id="st2">Part 2</div><div class="step" id="st3">Part 3</div></div>
+  <div class="steps"><div class="step" id="st1">Part 1</div><div class="step" id="st2">Part 2</div><div class="step" id="st3">Part 3</div><div class="step" id="st4">Feedback</div></div>
   <div class="stage" id="stage"></div>
   <div class="actions"><div class="in" id="actions"></div></div>
 </section>
@@ -174,21 +177,8 @@ textarea.cm{width:100%;min-height:80px;border:1px solid #999;border-radius:6px;p
 <section id="scr-end" class="screen"><div class="wrap"><div class="card">
   <div class="brand"><span class="logo">IELTS</span><span class="sub" id="e-sub">Round complete</span></div>
   <h1 id="e-title">Well done!</h1>
-  <div class="rec-box"><h2>⏹ Stop your recording now</h2><p>Save it with your name, e.g. <b id="e-fname"></b>. Then send the <b>audio</b> and the <b>PDF report</b> to your teacher on Telegram.</p></div>
+  <div class="rec-box"><h2>⏹ Now stop your recording</h2><p>Save it with your name, e.g. <b id="e-fname"></b>. Then send the <b>audio</b> and the <b>PDF report</b> to your teacher on Telegram.</p></div>
   <table class="roles" id="e-sum"></table>
-  <div id="e-peer" class="hidden">
-    <h2>Examiner's quick feedback</h2>
-    <p style="font-size:.92em;color:#555"><b id="e-ex"></b>, tick what the candidate did well:</p>
-    <div class="fb">
-      <label class="check"><input type="checkbox" class="pf" value="Gave full answers with reasons and examples in Part 1"> <span>Gave full answers with reasons and examples in Part 1</span></label>
-      <label class="check"><input type="checkbox" class="pf" value="Spoke for the full 2 minutes in Part 2"> <span>Spoke for the full 2 minutes in Part 2</span></label>
-      <label class="check"><input type="checkbox" class="pf" value="Covered all the bullet points in Part 2"> <span>Covered all the bullet points in Part 2</span></label>
-      <label class="check"><input type="checkbox" class="pf" value="Developed ideas in Part 3 (opinion + reason + example)"> <span>Developed ideas in Part 3 (opinion + reason + example)</span></label>
-      <label class="check"><input type="checkbox" class="pf" value="Spoke smoothly with few long pauses"> <span>Spoke smoothly with few long pauses</span></label>
-      <label class="check"><input type="checkbox" class="pf" value="Was easy to understand (clear pronunciation)"> <span>Was easy to understand (clear pronunciation)</span></label>
-    </div>
-    <div class="field"><label for="e-cm">One thing to improve</label><textarea class="cm" id="e-cm" placeholder="e.g. Use more linking words; answers in Part 3 were too short"></textarea></div>
-  </div>
   <div class="row"><button class="btn" id="e-pdf">⬇ Download PDF report</button><button class="btn sec hidden" id="e-share">Share PDF</button></div>
   <div class="row"><button class="btn blue hidden" id="e-next">Next round: swap roles ➜</button></div>
   <div class="row"><button class="btn sec" id="e-home">Back to start</button></div>
@@ -638,7 +628,7 @@ const fmt=s=>{ s=Math.max(0,Math.round(s)); return String(Math.floor(s/60)).padS
 const sec=t=>(t-R.start)/1000;
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id)); window.scrollTo(0,0); }
 let tT; function toast(m,ms){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(tT); tT=setTimeout(()=>t.classList.add('hidden'),ms||2500); }
-function ask(t,p,yes){ return new Promise(r=>{ $('ov-t').textContent=t; $('ov-p').innerHTML=p; $('ov-yes').textContent=yes||'Yes'; $('ov').classList.remove('hidden');
+function ask(t,p,yes,no){ return new Promise(r=>{ $('ov-t').textContent=t; $('ov-p').innerHTML=p; $('ov-yes').textContent=yes||'Yes'; $('ov-no').textContent=no||'Cancel'; $('ov').classList.remove('hidden');
   $('ov-yes').onclick=()=>{$('ov').classList.add('hidden');r(true);}; $('ov-no').onclick=()=>{$('ov').classList.add('hidden');r(false);}; }); }
 const tc=s=>s.trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|[\s'-])\S/g,m=>m.toUpperCase());
 function beep(times){ try{ const C=window.AudioContext||window.webkitAudioContext; const c=new C(); for(let i=0;i<(times||1);i++){ const o=c.createOscillator(),g=c.createGain(); o.frequency.value=880; g.gain.value=.25; o.connect(g); g.connect(c.destination); o.start(c.currentTime+i*.35); o.stop(c.currentTime+i*.35+.22);} setTimeout(()=>c.close(),1500);}catch(e){} if(navigator.vibrate) navigator.vibrate(300); }
@@ -647,8 +637,8 @@ function pickVoice(){ const v=speechSynthesis.getVoices(); voiceObj=v.find(x=>/e
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 function speak(t){ if(!VOICE||!('speechSynthesis' in window)) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/\(.*?\)/g,'')); if(voiceObj) u.voice=voiceObj; u.lang=voiceObj?voiceObj.lang:'en-GB'; u.rate=.95; speechSynthesis.speak(u);}catch(e){} }
 async function keepAwake(){ try{ if('wakeLock' in navigator) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){} }
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && R && !R.end) keepAwake(); if(document.visibilityState==='hidden' && R && !R.end && R.start){ R.left=(R.left||0)+1; R.events.push({t:now(),part:R.part,text:'(Left the app)'}); } });
-window.addEventListener('beforeunload',e=>{ if(R&&R.start&&!R.end){ e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && R && R.start && !R.done){ keepAwake(); recCheck('You left this page. Is your voice recorder still recording?'); } if(document.visibilityState==='hidden' && R && !R.done && R.start){ R.left=(R.left||0)+1; R.events.push({t:now(),part:R.part,text:'(Left the app)'}); } });
+window.addEventListener('beforeunload',e=>{ if(R&&R.start&&!R.done){ e.preventDefault(); e.returnValue=''; } });
 
 /* ================= HOME / SETUP ================= */
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
@@ -684,6 +674,17 @@ $('r-ok').addEventListener('change',()=>{ $('r-start').disabled=!$('r-ok').check
 $('r-back').addEventListener('click',()=>{ if(RI>0) show('scr-end'); else show(MODE==='solo'?'scr-solo':'scr-pair'); });
 $('r-start').addEventListener('click',startRound);
 
+/* ================= RECORDING CHECKS ================= */
+let recOpen=false;
+async function recCheck(msg){
+  if(recOpen||!R) return; recOpen=true;
+  const ok=await ask('🎙 Are you recording?', (msg||'Look at your voice recorder (or Telegram). Is it still recording?')+'<br><br><span style="font-size:.9em;color:#555">This app does <b>not</b> record you. Only your phone\u2019s recorder does.</span>', '✓ Yes, it is recording', 'No – I started it again now');
+  recOpen=false;
+  R.events.push({t:now(),part:R.part,text: ok?'(Recording checked: running)':'(Recording was NOT running – restarted)'});
+  if(!ok){ R.restarts=(R.restarts||0)+1; toast('Thank you. Say your name again at the start of the new recording.',4000); }
+}
+$('t-rec').addEventListener('click',()=>recCheck());
+
 /* ================= TEST ENGINE ================= */
 let tick=null;
 function startRound(){
@@ -695,7 +696,7 @@ function startRound(){
   part1Intro();
 }
 function mark(text){ R.events.push({t:now(),part:R.part,text}); }
-function steps(){ [1,2,3].forEach(i=>{ const e=$('st'+i); e.classList.toggle('on',R.part===i); e.classList.toggle('done',R.part>i); }); }
+function steps(){ [1,2,3,4].forEach(i=>{ const e=$('st'+i); e.classList.toggle('on',R.part===i); e.classList.toggle('done',R.part>i); }); }
 function actions(btns){ $('actions').innerHTML=''; btns.forEach(([label,cls,fn])=>{ const b=document.createElement('button'); b.className='btn '+(cls||''); b.innerHTML=label; b.onclick=fn; $('actions').appendChild(b); }); }
 const exLabel = () => MODE==='pair'?'Examiner says':'Examiner';
 function render(html){ $('stage').innerHTML=html; }
@@ -737,7 +738,8 @@ function showP1End(){
 
 /* ---------- PART 2 ---------- */
 let p2={phase:null,until:0};
-function part2(){
+async function part2(){
+  if(R.part!==1) return; await recCheck('Part 1 is finished. Before Part 2: is your voice recorder still recording?');
   R.partEnd[1]=now(); R.part=2; R.partStart[2]=now(); steps(); mark('Part 2 starts – instructions');
   const s=R.s.p2;
   const instr='Now I\u2019m going to give you a topic, and I\u2019d like you to talk about it for one to two minutes. Before you talk, you\u2019ll have one minute to think about what you\u2019re going to say. You can make some notes if you wish. Here is your topic.';
@@ -771,7 +773,8 @@ function endTalk(){
 }
 
 /* ---------- PART 3 ---------- */
-function part3(){
+async function part3(){
+  if(R.part!==2) return; await recCheck('Before Part 3: is your voice recorder still recording?');
   R.partEnd[2]=now(); R.part=3; R.partStart[3]=now(); steps(); mark('Part 3 starts');
   R.p3.qi=-1; nextP3();
 }
@@ -794,17 +797,46 @@ function showP3End(){
 }
 async function endTest(){ if(await ask('End the test now?','The test will finish and you will get your report.','End test')) endRound(); }
 function endRound(){
-  R.partEnd[R.part]=now(); R.end=now(); mark('End of the test'); clearInterval(tick);
+  if(R.end) return; R.partEnd[R.part]=now(); R.end=now(); mark('End of the test');
   render(`<div class="speaker">${exLabel()}</div><div class="say">Thank you. That is the end of the speaking test.</div>`);
-  speak('Thank you. That is the end of the speaking test.'); beep(1);
+  speak('Thank you. That is the end of the speaking test.'); beep(1); actions([]);
+  setTimeout(feedbackStage,1800);
+}
+/* ---------- FEEDBACK (about 2 minutes, recorded) ---------- */
+const FB_SEC=120;
+const FB_ITEMS = ['Gave full answers with reasons and examples in Part 1','Spoke for the full 2 minutes in Part 2','Covered all the bullet points in Part 2','Developed ideas in Part 3 (opinion + reason + example)','Spoke smoothly with few long pauses','Used a good range of vocabulary','Was easy to understand (clear pronunciation)'];
+function feedbackStage(){
+  R.part=4; R.fbStart=now(); steps(); mark('Feedback starts (about 2 minutes)'); R.fb={rates:{},ticks:{},good:'',improve:''};
+  const pair=MODE==='pair', ex=R.exam, c=R.cand.split(' ')[0];
+  const crit=[['FC','Fluency (speaking smoothly)'],['LR','Vocabulary'],['GRA','Grammar'],['P','Pronunciation']];
+  render(`<div class="topic">Feedback · about 2 minutes · keep recording</div>${ring(pair?'Examiner gives feedback':'Give yourself feedback')}
+   <div class="say">${pair?`<b>${ex}</b>, give <b>${c}</b> spoken feedback now (about 2 minutes). Speak so that it is recorded.`:'Think about your test and <b>say your feedback out loud</b> (about 2 minutes), so it is on your recording. Then fill in the boxes.'}</div>
+   <ul class="prompts">${(pair?['One thing you did well in Part 1 was\u2026','In Part 2, you\u2026 (did they speak for 2 minutes? cover all points?)','Your best answer in Part 3 was\u2026 because\u2026','One thing to improve next time is\u2026','A useful word or phrase you could use is\u2026']:['What did I do well in Part 1?','Did I speak for the full 2 minutes in Part 2 and cover all points?','Which Part 3 answer was my best, and which was too short?','What is one thing I will improve next time?']).map(x=>`<li>${x}</li>`).join('')}</ul>
+   <h2>${pair?'Examiner\u2019s scores (1 = weak, 5 = excellent)':'Score yourself (1 = weak, 5 = excellent)'}</h2>
+   ${crit.map(([k,l])=>`<div class="fbq">${l}</div><div class="rate" data-k="${k}">${[1,2,3,4,5].map(n=>`<button data-v="${n}">${n}</button>`).join('')}</div>`).join('')}
+   <h2>${pair?'Tick what '+c+' did well':'Tick what you did well'}</h2>
+   ${FB_ITEMS.map((t,i)=>`<label class="check"><input type="checkbox" class="pf" data-i="${i}"> <span>${t}</span></label>`).join('')}
+   <div class="field"><label for="fb-good">${pair?'Best thing about '+c+'\u2019s performance':'What went well?'}</label><textarea class="cm" id="fb-good"></textarea></div>
+   <div class="field"><label for="fb-imp">${pair?'One thing '+c+' should improve':'What will I improve next time?'}</label><textarea class="cm" id="fb-imp"></textarea></div>`);
+  document.querySelectorAll('.rate').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); R.fb.rates[g.dataset.k]=+b.dataset.v; })));
+  document.querySelectorAll('.pf').forEach(cb=>cb.addEventListener('change',()=>{ R.fb.ticks[cb.dataset.i]=cb.checked; }));
+  $('fb-good').addEventListener('input',e=>R.fb.good=e.target.value); $('fb-imp').addEventListener('input',e=>R.fb.improve=e.target.value);
+  speak(pair?'':'Now give yourself feedback for about two minutes. Say it out loud.');
+  actions([['Finish feedback ✓','blue',finishFeedback]]);
+}
+async function finishFeedback(){
+  const el=(now()-R.fbStart)/1000;
+  if(el<60 && !(await ask('Finish feedback now?','Feedback has lasted only '+fmt(el)+'. Try to talk for about 2 minutes.','Finish','Continue feedback'))) return;
+  if(!Object.keys(R.fb.rates).length && !(await ask('No scores given','You have not chosen any scores (1–5). Finish anyway?','Finish','Go back'))) return;
+  R.fbEnd=now(); R.done=now(); mark('Feedback finished – end of recording'); clearInterval(tick);
   try{ wakeLock&&wakeLock.release(); }catch(e){}
-  setTimeout(showEnd,1600);
+  showEnd();
 }
 
 /* ---------- live timers ---------- */
 function update(){
-  if(!R||R.end) return; const t=now();
-  $('t-total').textContent=fmt(sec(t));
+  if(!R||R.done) return; const t=now();
+  $('t-total').textContent=fmt(sec(t)); if(R.end && R.part!==4) return;
   if(R.part===1||R.part===3){
     const el=(t-R.partStart[R.part])/1000, mn=R.part===1?P1_MIN:P3_MIN, mx=R.part===1?P1_MAX:P3_MAX;
     const pt=$('pt'), bar=$('pbar'), h=$('phint');
@@ -813,6 +845,8 @@ function update(){
       if(h && h.dataset.k!==key){ h.dataset.k=key; h.innerHTML = el>=mx ? `<div class="hint warn">⏰ Time for Part ${R.part} is up. ${R.part===1?'Go to Part 2.':'End the test.'}</div>` : el>=mn ? `<div class="hint go">Part ${R.part} can finish after this question.</div>` : '';
         if(el>=mx && !R['beeped'+R.part]){ R['beeped'+R.part]=1; beep(2); addEndButton(); } } }
   }
+  if(R.part===4 && R.fbStart){ const rem=Math.max(0,FB_SEC-(t-R.fbStart)/1000); const rg=$('rg'),tx=$('rgt'); if(rg){ rg.style.strokeDashoffset=326.7*(1-rem/FB_SEC); rg.style.stroke=rem<15?'#c8102e':'#1f5fbf'; tx.textContent=Math.floor(rem/60)+':'+String(Math.floor(rem%60)).padStart(2,'0'); }
+    if(rem<=0 && !R.fbBeep){ R.fbBeep=1; beep(2); toast('2 minutes of feedback done – press Finish feedback.',4000); } }
   if(R.part===2 && (p2.phase==='prep'||p2.phase==='talk')){
     const total=(p2.phase==='prep'?PREP:TALK), rem=Math.max(0,(p2.until-t)/1000);
     const rg=$('rg'), tx=$('rgt'); if(rg){ rg.style.strokeDashoffset=326.7*(1-rem/total); rg.style.stroke=rem<15?'#c8102e':(p2.phase==='talk'?'#1e8e3e':'#1f5fbf'); tx.textContent=Math.floor(rem/60)+':'+String(Math.floor(rem%60)).padStart(2,'0'); }
@@ -833,17 +867,15 @@ function showEnd(){
   $('e-fname').textContent = 'Speaking_29July_'+r.cand.replace(/\s+/g,'_');
   const pd=i=>d.partStart[i]&&d.partEnd[i]?fmt((d.partEnd[i]-d.partStart[i])/1000):'–';
   $('e-sum').innerHTML=`<tr><td>Total time</td><td>${fmt((d.end-d.start)/1000)}</td></tr><tr><td>Part 1</td><td>${pd(1)} (target 4–5 min)</td></tr>
-    <tr><td>Part 2 talk</td><td>${d.p2Talk?fmt(d.p2Talk):'–'} (target 2:00)</td></tr><tr><td>Part 3</td><td>${pd(3)} (target 6–7 min)</td></tr>`+(d.left?`<tr><td>Left the app</td><td>${d.left} time(s)</td></tr>`:'');
-  $('e-peer').classList.toggle('hidden', MODE!=='pair'); $('e-ex').textContent=r.exam||'';
-  document.querySelectorAll('.pf').forEach(c=>c.checked=false); $('e-cm').value='';
+    <tr><td>Part 2 talk</td><td>${d.p2Talk?fmt(d.p2Talk):'–'} (target 2:00)</td></tr><tr><td>Part 3</td><td>${pd(3)} (target 6–7 min)</td></tr>`+`<tr><td>Feedback</td><td>${d.fbEnd?fmt((d.fbEnd-d.fbStart)/1000):'–'} (target about 2:00)</td></tr>`+(d.left?`<tr><td>Left the app</td><td>${d.left} time(s)</td></tr>`:'')+(d.restarts?`<tr><td>Recording restarted</td><td>${d.restarts} time(s)</td></tr>`:'');
   $('e-next').classList.toggle('hidden', !(MODE==='pair' && RI<ROUNDS.length-1));
   if(navigator.canShare) $('e-share').classList.remove('hidden');
   show('scr-end');
 }
-function collectPeer(){ const r=ROUNDS[RI]; r.peer={ticks:[...document.querySelectorAll('.pf')].map(c=>[c.value,c.checked]), comment:$('e-cm').value.trim()}; }
+function collectPeer(){}
 $('e-next').addEventListener('click',async()=>{ collectPeer(); if(!ROUNDS[RI].pdf && !(await ask('Download the report first?','You have not downloaded this round\u2019s PDF report yet.','Continue anyway'))) return; RI++; openReady(); });
 $('e-home').addEventListener('click',async()=>{ if(await ask('Back to start?','Make sure you have downloaded the PDF report and saved your recording.','Yes')){ location.reload(); } });
-const pdfName=()=>'Speaking_29July_'+ROUNDS[RI].cand.replace(/[^\p{L}\d]+/gu,'_')+'.pdf';
+const _x=0; const pdfName=()=>'Speaking_29July_'+ROUNDS[RI].cand.replace(/[^\p{L}\d]+/gu,'_')+'.pdf';
 $('e-pdf').addEventListener('click',()=>{ collectPeer(); try{ buildPDF().save(pdfName()); ROUNDS[RI].pdf=1; }catch(e){ toast('PDF error: '+e.message,5000); } });
 $('e-share').addEventListener('click',async()=>{ collectPeer(); try{ const f=new File([buildPDF().output('blob')],pdfName(),{type:'application/pdf'}); if(navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'Speaking report'}); ROUNDS[RI].pdf=1; } else toast('Sharing not supported – use Download.'); }catch(e){} });
 
@@ -859,9 +891,9 @@ function buildPDF(){
   const pd=i=>d.partStart[i]&&d.partEnd[i]?fmt((d.partEnd[i]-d.partStart[i])/1000):'-';
   tbl(['Item','Details'],[
     ['Candidate',r.cand],['Mode',MODE==='pair'?'With a partner (examiner: '+r.exam+')':'Alone'],['Question set',d.s.name+': '+d.s.p1.map(x=>x.topic).join(', ')+' / '+d.s.p2.task+' / '+d.s.p3.topic],
-    ['Date and time',new Date(d.start).toLocaleString()+' to '+new Date(d.end).toLocaleTimeString()],['Total time',fmt((d.end-d.start)/1000)],
+    ['Date and time',new Date(d.start).toLocaleString()+' to '+new Date(d.done||d.end).toLocaleTimeString()],['Test time (Parts 1-3)',fmt((d.end-d.start)/1000)],['Feedback time',d.fbEnd?fmt((d.fbEnd-d.fbStart)/1000):'-'],
     ['Part 1',pd(1)+'  (target 4-5 min)'],['Part 2',(d.p2Prep?'preparation '+fmt(d.p2Prep)+', ':'')+'talk '+(d.p2Talk?fmt(d.p2Talk):'-')+'  (target 1 min + 2 min)'],['Part 3',pd(3)+'  (target 6-7 min)'],
-    ['Left the app during the test',String(d.left||0)]],{columnStyles:{0:{cellWidth:150,fontStyle:'bold'}}});
+    ['Left the app during the test',String(d.left||0)],['Recording restarted',String(d.restarts||0)]],{columnStyles:{0:{cellWidth:150,fontStyle:'bold'}}});
   const flags=[];
   const t1=d.partEnd[1]-d.partStart[1], t3=d.partEnd[3]-d.partStart[3];
   if(t1<P1_MIN*1000) flags.push('Part 1 was shorter than 4 minutes - answers may be too short. Aim for 2-3 sentences per answer.');
@@ -872,7 +904,10 @@ function buildPDF(){
   p('Times are counted from the moment "Start the test" was pressed. The recording started a few seconds earlier, so add that difference when you listen.',{i:true,s:8.5,c:[100,100,100]});
   tbl(['Time','Part','Question / event'], d.events.map(e=>[fmt((e.t-d.start)/1000),'Part '+e.part,e.text.replace(/^P\d( follow-up)?: /,'')]),{styles:{fontSize:8.5,cellPadding:3},columnStyles:{0:{cellWidth:44},1:{cellWidth:46}}});
   if(d.notes){ h2('Part 2 notes'); p(d.notes); }
-  if(r.peer){ h2('Examiner\u2019s quick feedback ('+r.exam+')'); r.peer.ticks.forEach(([t,ok])=>p((ok?'[Yes] ':'[ -- ] ')+t,{s:9.5})); if(r.peer.comment) p('To improve: '+r.peer.comment,{b:true}); }
+  if(d.fb){ h2(MODE==='pair'?'Examiner\u2019s feedback ('+r.exam+')':'Self-feedback'); const names={FC:'Fluency and Coherence',LR:'Lexical Resource (vocabulary)',GRA:'Grammar',P:'Pronunciation'};
+    tbl(['Criterion','Score (1-5)'],Object.keys(names).map(k=>[names[k],d.fb.rates[k]?String(d.fb.rates[k]):'-']),{columnStyles:{0:{cellWidth:220}}});
+    FB_ITEMS.forEach((t,i)=>p((d.fb.ticks[i]?'[Yes] ':'[ -- ] ')+t,{s:9.5}));
+    if(d.fb.good) p((MODE==='pair'?'Best thing: ':'What went well: ')+d.fb.good,{b:true}); if(d.fb.improve) p('To improve: '+d.fb.improve,{b:true}); }
   h2('Listen to your recording and check yourself');
   [['Fluency and Coherence','Do you keep talking without long pauses? Do you use linkers (because, for example, on the other hand, that\u2019s why)?'],
    ['Lexical Resource','Do you use topic words (e.g. bustling, historic, affordable, thoughtful, meaningful) instead of repeating basic words like good and nice?'],
