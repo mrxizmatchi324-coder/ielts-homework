@@ -1358,20 +1358,35 @@ function tick(){
 const audio = new Audio(); audio.preload='auto';
 let audioReady=false, audioLoading=false;
 function audioPartIndex(){ const pos = audio.currentTime || (S&&S.L.pos) || 0; let i=0; AUDIO_PARTS.forEach((s,k)=>{ if(pos>=s-1) i=k; }); return i; }
+const AUDIO_FALLBACKS = ['listening.mp3','https://mrxizmatchi324-coder.github.io/ielts-homework/mock-exams/29-july/listening.mp3'];
+function audioFromEmbedded(){ const b64=document.getElementById('emb-audio'); if(!b64) return null; const s=atob(b64.textContent.trim()); const n=s.length; const u=new Uint8Array(n); for(let i=0;i<n;i++) u[i]=s.charCodeAt(i); return URL.createObjectURL(new Blob([u],{type:'audio/mpeg'})); }
 function loadAudio(barId, txtId, done){
   if(audioReady){ done&&done(); return; } if(audioLoading) return; audioLoading=true;
   const bar=$(barId), txt=$(txtId);
-  const fallback=()=>{ audio.src=AUDIO_URL; txt.textContent='Loading audio…'; audio.addEventListener('canplaythrough',()=>{ audioReady=true; bar.style.width='100%'; txt.textContent='Audio ready ✓'; done&&done(); },{once:true}); audio.load(); };
-  if(!window.fetch || location.protocol==='file:'){ fallback(); return; }
+  const ready=()=>{ if(audioReady) return; audioReady=true; bar.style.width='100%'; txt.textContent='Audio ready \u2713'; done&&done(); };
+  // 1) audio embedded inside this HTML file
+  try{ const u=audioFromEmbedded(); if(u){ audio.src=u; ready(); return; } }catch(e){}
+  // 3) direct sources, one after another
+  let k=0;
+  const tryDirect=()=>{ if(k>=AUDIO_FALLBACKS.length){ txt.textContent='Could not load the audio. Check the internet connection and reload the page.'; audioLoading=false; return; }
+    const src=AUDIO_FALLBACKS[k++]; txt.textContent='Loading audio\u2026'; bar.style.width='50%';
+    const ok=()=>{ cleanup(); ready(); }, bad=()=>{ cleanup(); tryDirect(); };
+    const t=setTimeout(()=>{ if(audio.readyState>=1) ok(); else bad(); }, 15000);
+    function cleanup(){ clearTimeout(t); audio.removeEventListener('loadedmetadata',ok); audio.removeEventListener('canplay',ok); audio.removeEventListener('error',bad); }
+    audio.addEventListener('loadedmetadata',ok); audio.addEventListener('canplay',ok); audio.addEventListener('error',bad);
+    audio.src=src; audio.load(); };
+  // 2) download with progress bar
+  if(!window.fetch || location.protocol==='file:'){ tryDirect(); return; }
   fetch(AUDIO_URL).then(async r=>{
     if(!r.ok) throw new Error('HTTP '+r.status);
     const total=+r.headers.get('Content-Length')||0; const reader=r.body&&r.body.getReader?r.body.getReader():null;
     let blob;
     if(reader){ const chunks=[]; let got=0; for(;;){ const {done:d,value}=await reader.read(); if(d) break; chunks.push(value); got+=value.length;
-        if(total){ const p=Math.round(got/total*100); bar.style.width=p+'%'; txt.textContent=`Downloading audio… ${p}% (${(got/1048576).toFixed(1)} of ${(total/1048576).toFixed(1)} MB)`; } else txt.textContent=`Downloading audio… ${(got/1048576).toFixed(1)} MB`; }
+        if(total){ const p=Math.round(got/total*100); bar.style.width=p+'%'; txt.textContent=`Downloading audio\u2026 ${p}% (${(got/1048576).toFixed(1)} of ${(total/1048576).toFixed(1)} MB)`; } else txt.textContent=`Downloading audio\u2026 ${(got/1048576).toFixed(1)} MB`; }
       blob=new Blob(chunks,{type:'audio/mpeg'}); } else blob=await r.blob();
-    audio.src=URL.createObjectURL(blob); audioReady=true; bar.style.width='100%'; txt.textContent='Audio ready ✓'; done&&done();
-  }).catch(()=>fallback());
+    if(blob.size<100000) throw new Error('too small');
+    audio.src=URL.createObjectURL(blob); ready();
+  }).catch(()=>tryDirect());
 }
 function playAudio(){
   audio.volume=+$('hd-vol').value;
