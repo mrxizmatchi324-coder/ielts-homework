@@ -1040,7 +1040,7 @@ const Q2GROUP = {}; Object.entries(GROUPS).forEach(([g,qs])=>qs.forEach(q=>Q2GRO
    ANSWER KEY (checked against audio / passages)
    ===================================================================== */
 const KEY = {
- L1:{kind:'date',show:'30 March 1988',a:['30 March 1988']}, L2:{kind:'digits',show:'0903775115',a:['0903775115']},
+ L1:{kind:'date',show:'31 March 1988',a:['31 March 1988']}, L2:{kind:'digits',show:'0903775115',a:['0903775115']},
  L3:{a:['northern'],show:'northern',limit:2}, L4:{a:['train'],show:'train',limit:2}, L5:{a:['hotel'],show:'hotel',limit:2},
  L6:{a:['farm'],show:'farm',limit:2}, L7:{a:['pass','rail pass','railpass','train pass'],show:'(rail) pass',limit:2},
  L8:{a:['booklet'],show:'booklet',limit:2}, L9:{a:['insurance','travel insurance'],show:'(travel) insurance',limit:2},
@@ -1566,8 +1566,8 @@ function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m
   for(let i=1;i<=m;i++) for(let j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[m][n]; }
 function checkDate(v){ const s=norm(v).replace(/(\d)(st|nd|rd|th)\b/g,'$1');
   if(!/1988|\b88\b/.test(s)) return false;
-  if(/\b30\b/.test(s) && /march|\bmar\b/.test(s)) return true;
-  return /\b30[\/.\- ]0?3[\/.\- ](19)?88\b/.test(s) || /\b0?3[\/.\- ]30[\/.\- ](19)?88\b/.test(s); }
+  if(/\b31\b/.test(s) && /march|\bmar\b/.test(s)) return true;
+  return /\b31[\/.\- ]0?3[\/.\- ](19)?88\b/.test(s) || /\b0?3[\/.\- ]31[\/.\- ](19)?88\b/.test(s); }
 function judge(q, raw){
   const k=KEY[q]; const v=String(raw==null?'':raw).trim(); if(!v) return {status:'blank', note:''};
   let ok=false, note='';
